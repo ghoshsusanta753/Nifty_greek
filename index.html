@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nifty Strategy Matrix Engine</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --primary: #00adb5;
+            --success: #00e676;
+            --warning: #ffb300;
+            --danger: #ff1744;
+            --text: #eeeeee;
+            --text-muted: #b0bec5;
+            --border: #333333;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h2, h3 {
+            color: var(--primary);
+            margin-top: 0;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .grid-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input, select {
+            background-color: #2a2a2a;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 15px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .upload-box {
+            border: 2px dashed var(--primary);
+            padding: 20px;
+            text-align: center;
+            border-radius: 6px;
+            background: #17242a;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        .upload-box input {
+            display: none;
+        }
+        .calculate-btn {
+            background-color: #00b560;
+            color: white;
+            border: none;
+            padding: 16px 20px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            box-shadow: 0 4px 10px rgba(0, 181, 96, 0.3);
+            transition: all 0.2s;
+        }
+        .calculate-btn:hover {
+            background-color: #00cd6d;
+            transform: scale(1.01);
+        }
+        .matrix-status-box {
+            font-size: 22px;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .status-green { background-color: #1b5e20; color: #00e676; border: 1px solid #00e676; }
+        .status-yellow { background-color: #e65100; color: #ffb300; border: 1px solid #ffb300; }
+        .status-red { background-color: #b71c1c; color: #ff8a80; border: 1px solid #ff8a80; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        th, td {
+            text-align: left;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            background: #252525;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        .metric-box p:first-child {
+            margin: 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+        .metric-box p:last-child {
+            margin: 5px 0 0 0;
+            font-size: 17px;
+            font-weight: bold;
+        }
+        .badge {
+            font-size: 11px;
+            padding: 3px 6px;
+            border-radius: 3px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .bg-green { background-color: #1b5e20; color: #00e676; }
+        .bg-yellow { background-color: #e65100; color: #ffb300; }
+        .bg-red { background-color: #b71c1c; color: #ff8a80; }
+        #results { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h2>Nifty POP-Driven Strategy Matrix</h2>
+        
+        <div class="upload-box" onclick="document.getElementById('csvFileInput').click()">
+            <span id="uploadStatus" style="font-weight: bold; color: var(--primary);">📂 Click to Upload Option Chain (.csv) File</span>
+            <input type="file" id="csvFileInput" accept=".csv" onchange="handleFileUpload(event)">
+        </div>
+
+        <div class="grid-inputs">
+            <div class="input-group">
+                <label>Nifty Spot Price</label>
+                <input type="number" id="spot" value="24270.85" step="0.05">
+            </div>
+            <div class="input-group">
+                <label>India VIX</label>
+                <input type="number" id="vix" value="11.8" step="0.1">
+            </div>
+            <div class="input-group">
+                <label>Daily ATR</label>
+                <input type="number" id="atr" value="180" step="1">
+            </div>
+            <div class="input-group">
+                <label>Daily RSI</label>
+                <input type="number" id="rsi" value="58" step="0.1">
+            </div>
+        </div>
+        <div class="grid-inputs">
+            <div class="input-group">
+                <label>Trading Days left to Expiry</label>
+                <select id="dte">
+                    <option value="1">1 Trading Day</option>
+                    <option value="2" selected>2 Trading Days</option>
+                    <option value="3">3 Trading Days</option>
+                    <option value="4">4 Trading Days</option>
+                    <option value="5">5 Trading Days</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Hedge Distance Range</label>
+                <select id="hedgeDistance">
+                    <option value="500" selected>500 Points (Min)</option>
+                    <option value="600">600 Points</option>
+                    <option value="700">700 Points</option>
+                    <option value="800">800 Points</option>
+                    <option value="900">900 Points</option>
+                    <option value="1000">1000 Points (Max)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Target Execution POP (%)</label>
+                <select id="targetPop">
+                    <option value="75">75% POP</option>
+                    <option value="80" selected>80% POP Threshold</option>
+                    <option value="85">85% POP</option>
+                    <option value="90">90% POP</option>
+                    <option value="95">95% POP</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Nifty Lot Size</label>
+                <input type="text" value="65" disabled style="opacity: 0.6;">
+            </div>
+        </div>
+
+        <button class="calculate-btn" onclick="processParsedData()">⚡ Compute & Generate Strategies</button>
+    </div>
+
+    <div id="results">
+        <!-- Structural Outlook -->
+        <div class="card" style="border-left: 5px solid var(--primary);">
+            <h3>Market Regime Analysis</h3>
+            <div id="regimeStatusBox" class="matrix-status-box">-</div>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <p>Expected Range (VIX Trading Days Model)</p>
+                    <p id="rangeOutput">-</p>
+                </div>
+                <div class="metric-box" style="border-left: 2px solid #444; padding-left: 10px;">
+                    <p>Maximum Potential Move till Expiry (ATR Base)</p>
+                    <p id="maxMoveOutput" style="color: var(--warning);">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Calculated Layout POP</p>
+                    <p id="calculatedPopOutput" style="color: var(--success);">-</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Decision Matrix Card -->
+        <div class="card">
+            <h3>Decision Matrix Scoreboard</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Parameter Evaluated</th>
+                        <th>Current Value</th>
+                        <th>Regime Category</th>
+                        <th>Risk Scoring</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>India VIX</td>
+                        <td id="m_vix">-</td>
+                        <td id="cat_vix">-</td>
+                        <td><span id="score_vix" class="badge">-</span></td>
+                    </tr>
+                    <tr>
+                        <td>Short Option Delta (Selected Leg)</td>
+                        <td id="m_delta">-</td>
+                        <td id="cat_delta">-</td>
+                        <td><span id="score_delta" class="badge">-</span></td>
+                    </tr>
+                    <tr>
+                        <td>Short Option Gamma</td>
+                        <td id="m_gamma">-</td>
+                        <td id="cat_gamma">-</td>
+                        <td><span id="score_gamma" class="badge">-</span></td>
+                    </tr>
+                    <tr>
+                        <td>ATM Implied Volatility (IV)</td>
+                        <td id="m_iv">-</td>
+                        <td id="cat_iv">-</td>
+                        <td><span id="score_iv" class="badge">-</span></td>
+                    </tr>
+                    <tr>
+                        <td>Daily RSI</td>
+                        <td id="m_rsi">-</td>
+                        <td id="cat_rsi">-</td>
+                        <td><span id="score_rsi" class="badge">-</span></td>
+                    </tr>
+                    <tr>
+                        <td>ATR (% of Spot)</td>
+                        <td id="m_atr">-</td>
+                        <td id="cat_atr">-</td>
+                        <td><span id="score_atr" class="badge">-</span></td>
+                    </tr>
+                    <tr>
+                        <td>Days To Expiry (DTE)</td>
+                        <td id="m_dte">-</td>
+                        <td id="cat_dte">-</td>
+                        <td><span id="score_dte" class="badge">-</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Strategy 1: Iron Condor -->
+        <div class="card">
+            <div class="strategy-title">
+                <h2>Best Non-Directional Layout</h2>
+                <span class="badge" id="icPanelBadge" style="background-color:#37474f; color:#fff;">Iron Condor</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Leg Action</th>
+                        <th>Strike</th>
+                        <th>Type</th>
+                        <th>Dynamic LTP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b style="color:var(--danger)">Sell (Short)</b></td>
+                        <td id="ic_sp_s">-</td>
+                        <td>PE</td>
+                        <td id="ic_sp_l">-</td>
+                    </tr>
+                    <tr>
+                        <td><b style="color:var(--danger)">Sell (Short)</b></td>
+                        <td id="ic_sc_s">-</td>
+                        <td>CE</td>
+                        <td id="ic_sc_l">-</td>
+                    </tr>
+                    <tr>
+                        <td><b style="color:var(--success)">Buy (Hedge)</b></td>
+                        <td id="ic_hp_s">-</td>
+                        <td>PE</td>
+                        <td id="ic_hp_l">-</td>
+                    </tr>
+                    <tr>
+                        <td><b style="color:var(--success)">Buy (Hedge)</b></td>
+                        <td id="ic_hc_s">-</td>
+                        <td>CE</td>
+                        <td id="ic_hc_l">-</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <p>Net Credit Received</p>
+                    <p id="ic_net" class="text-success">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Max Profit (Per Lot)</p>
+                    <p id="ic_profit" class="text-success">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Lower Breakeven</p>
+                    <p id="ic_lb">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Upper Breakeven</p>
+                    <p id="ic_ub">-</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Strategy 2: Directional Spread -->
+        <div id="directionalCardBlock" class="card">
+            <div class="strategy-title">
+                <h2 id="directionalTitle">Hedged Directional Spread</h2>
+                <span id="dirBadge" class="badge bg-green">Directional Trade</span>
+            </div>
+            <div id="dirThreshMessage" style="display:none; color:var(--danger); font-weight:bold; margin-bottom:15px;"></div>
+            <table id="directionalTable">
+                <thead>
+                    <tr>
+                        <th>Leg Action</th>
+                        <th>Strike</th>
+                        <th>Type</th>
+                        <th>Dynamic LTP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><b style="color:var(--danger)">Sell (Short)</b></td>
+                        <td id="bps_s_s">-</td>
+                        <td id="dir_type_1">PE</td>
+                        <td id="bps_s_l">-</td>
+                    </tr>
+                    <tr>
+                        <td><b style="color:var(--success)">Buy (Hedge)</b></td>
+                        <td id="bps_h_s">-</td>
+                        <td id="dir_type_2">PE</td>
+                        <td id="bps_h_l">-</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="metrics-grid" id="directionalMetricsGrid">
+                <div class="metric-box">
+                    <p>Net Credit Received</p>
+                    <p id="bps_net" class="text-success">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Max Profit (Per Lot)</p>
+                    <p id="bps_profit" class="text-success">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Max Risk (Per Lot)</p>
+                    <p id="bps_risk" class="text-danger">-</p>
+                </div>
+                <div class="metric-box">
+                    <p>Strategy Breakeven</p>
+                    <p id="bps_lb">-</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let globalOptionChain = [];
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    document.getElementById('uploadStatus').innerText = `⏳ Reading: ${file.name}...`;
+    const reader = new FileReader();
+    reader.onload = function(e) { parseCSVData(e.target.result); };
+    reader.readAsText(file);
+}
+
+function splitCSVLine(line) {
+    let result = []; let current = ''; let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        let char = line[i];
+        if (char === '"') inQuotes = !inQuotes;
+        else if (char === ',' && !inQuotes) { result.push(current.trim()); current = ''; }
+        else current += char;
+    }
+    result.push(current.trim()); return result;
+}
+
+function parseCleanFloat(val) {
+    if (!val || val === '-' || val === '') return 0;
+    return parseFloat(val.replace(/,/g, ''));
+}
+
+function parseCSVData(csvText) {
+    const lines = csvText.split(/\r?\n/);
+    let dynamicChain = [];
+    let strikeIdx = -1, callLtpIdx = -1, putLtpIdx = -1, callOiIdx = -1, putOiIdx = -1, callIvIdx = -1, putIvIdx = -1;
+
+    for (let i = 0; i < lines.length; i++) {
+        if (!lines[i].trim()) continue;
+        let row = splitCSVLine(lines[i]);
+        if (row.includes('STRIKE')) {
+            strikeIdx = row.indexOf('STRIKE'); callLtpIdx = row.indexOf('LTP'); putLtpIdx = row.lastIndexOf('LTP');
+            callOiIdx = row.indexOf('OI'); putOiIdx = row.lastIndexOf('OI');
+            callIvIdx = row.indexOf('IV'); putIvIdx = row.lastIndexOf('IV');
+            continue;
+        }
+        if (strikeIdx !== -1 && row[strikeIdx]) {
+            let strikeValue = parseCleanFloat(row[strikeIdx]);
+            if (strikeValue > 0) {
+                dynamicChain.push({
+                    strike: strikeValue,
+                    c_ltp: callLtpIdx !== -1 ? parseCleanFloat(row[callLtpIdx]) : 0,
+                    p_ltp: putLtpIdx !== -1 ? parseCleanFloat(row[putLtpIdx]) : 0,
+                    c_oi: callOiIdx !== -1 ? parseCleanFloat(row[callOiIdx]) : 0,
+                    p_oi: putOiIdx !== -1 ? parseCleanFloat(row[putOiIdx]) : 0,
+                    c_iv: callIvIdx !== -1 ? parseCleanFloat(row[callIvIdx]) : 0,
+                    p_iv: putIvIdx !== -1 ? parseCleanFloat(row[putIvIdx]) : 0
+                });
+            }
+        }
+    }
+    if (dynamicChain.length > 0) {
+        globalOptionChain = dynamicChain.sort((a, b) => a.strike - b.strike);
+        document.getElementById('uploadStatus').innerText = `✅ Loaded Successfully (${globalOptionChain.length} Strikes). Click Compute Below.`;
+    } else {
+        document.getElementById('uploadStatus').innerText = `❌ Error Parsing CSV Columns.`;
+    }
+}
+
+function lookupStrike(strike) {
+    if (globalOptionChain.length === 0) return { strike: strike, c_ltp: 0, p_ltp: 0, c_oi: 0, p_oi: 0, c_iv: 0, p_iv: 0 };
+    return globalOptionChain.reduce((prev, curr) => Math.abs(curr.strike - strike) < Math.abs(prev.strike - strike) ? curr : prev);
+}
+
+function cnd(x) {
+    let a1 = 0.31938153, a2 = -0.356563782, a3 = 1.781477937, a4 = -1.821255978, a5 = 1.330274429;
+    let L = Math.abs(x);
+    let K = 1.0 / (1.0 + 0.2316419 * L);
+    let w = 1.0 - 1.0 / Math.sqrt(2.0 * Math.PI) * Math.exp(-L * L / 2.0) * (a1 * K + a2 * K * K + a3 * Math.pow(K, 3) + a4 * Math.pow(K, 4) + a5 * Math.pow(K, 5));
+    if (x < 0) w = 1.0 - w;
+    return w;
+}
+
+function computeGreeks(S, K, T_days, sigma_pct, type) {
+    let T = T_days / 252;
+    let sigma = sigma_pct / 100;
+    if (T <= 0 || sigma <= 0) return { delta: 0, gamma: 0 };
+    let d1 = (Math.log(S / K) + (0.07 + 0.5 * sigma * sigma) * T) / (sigma * Math.sqrt(T));
+    let delta = type === 'CE' ? cnd(d1) : cnd(d1) - 1;
+    let gamma = Math.exp(-d1 * d1 / 2) / (Math.sqrt(2 * Math.PI) * S * sigma * Math.sqrt(T));
+    return { delta: Math.abs(delta) * 100, gamma: gamma };
+}
+
+// ACTIVE SEARCH ENGINE FOR TARGET DELTA / TARGET POP
+function findStrikeByTargetDelta(spot, dte, vix, targetDelta, type) {
+    let bestStrike = Math.round(spot / 50) * 50;
+    let closestDiff = 999;
+    
+    for (let i = 0; i < globalOptionChain.length; i++) {
+        let strikeObj = globalOptionChain[i];
+        let impliedIv = type === 'CE' ? (strikeObj.c_iv > 0 ? strikeObj.c_iv : vix) : (strikeObj.p_iv > 0 ? strikeObj.p_iv : vix);
+        let metrics = computeGreeks(spot, strikeObj.strike, dte, impliedIv, type);
+        let currentDiff = Math.abs(metrics.delta - targetDelta);
+        
+        // Ensure shorts stay out-of-the-money
+        if (type === 'CE' && strikeObj.strike <= spot) continue;
+        if (type === 'PE' && strikeObj.strike >= spot) continue;
+
+        if (currentDiff < closestDiff) {
+            closestDiff = currentDiff;
+            bestStrike = strikeObj.strike;
+        }
+    }
+    return bestStrike;
+}
+
+function updateMetricUI(id, val, cat, scoreClass) {
+    document.getElementById(`m_${id}`).innerText = val;
+    document.getElementById(`cat_${id}`).innerText = cat;
+    let badge = document.getElementById(`score_${id}`);
+    badge.innerText = scoreClass.replace('bg-', '');
+    badge.className = `badge ${scoreClass}`;
+}
+
+function processParsedData() {
+    if (globalOptionChain.length === 0) {
+        alert("Please upload an Option Chain CSV file first.");
+        return;
+    }
+
+    const spot = parseFloat(document.getElementById('spot').value);
+    const vix = parseFloat(document.getElementById('vix').value);
+    const rsi = parseFloat(document.getElementById('rsi').value);
+    const atr = parseFloat(document.getElementById('atr').value);
+    const dte = parseInt(document.getElementById('dte').value);
+    const hedgeDist = parseInt(document.getElementById('hedgeDistance').value);
+    const targetPopSelected = parseInt(document.getElementById('targetPop').value);
+    const lotSize = 65;
+
+    let greenFlags = 0, redFlags = 0, yellowFlags = 0;
+
+    // A. India VIX Processing
+    let vixCat = "Neutral", vixScore = "bg-yellow";
+    if (vix >= 11 && vix <= 14) { vixCat = "Calm / Range"; vixScore = "bg-green"; greenFlags++; }
+    else if (vix > 14 && vix <= 17) { vixCat = "Neutral"; vixScore = "bg-yellow"; yellowFlags++; }
+    else if (vix > 17 || vix < 11) { vixCat = "Trending / Risky"; vixScore = "bg-red"; redFlags++; }
+    updateMetricUI('vix', vix, vixCat, vixScore);
+
+    // Dynamic Volatility Moves
+    const deviationMove = spot * (vix / 100) * Math.sqrt(dte / 252);
+    const totalMaxAtrMove = atr * dte;
+    document.getElementById('rangeOutput').innerText = `±${Math.round(deviationMove)} pts (${Math.round(spot - deviationMove)} - ${Math.round(spot + deviationMove)})`;
+    document.getElementById('maxMoveOutput').innerText = `±${Math.round(totalMaxAtrMove)} pts (${Math.round(spot - totalMaxAtrMove)} - ${Math.round(spot + totalMaxAtrMove)})`;
+
+    // POP TRANSLATION INTERPOLATION TO DELTA
+    // Formula: POP = 100 - (2 * Delta) -> Delta = (100 - POP) / 2
+    let desiredDelta = (100 - targetPopSelected) / 2;
+
+    // PULL STRIKES ACTIVELY GUIDED BY POP REQUEST
+    let shortCallStrike = findStrikeByTargetDelta(spot, dte, vix, desiredDelta, 'CE');
+    let shortPutStrike = findStrikeByTargetDelta(spot, dte, vix, desiredDelta, 'PE');
+
+    const sp = lookupStrike(shortPutStrike);
+    const sc = lookupStrike(shortCallStrike);
+    const atm = lookupStrike(Math.round(spot / 50) * 50);
+
+    // B. ATM IV Processing
+    let atmIv = atm.c_iv > 0 ? atm.c_iv : vix;
+    let ivCat = "Neutral", ivScore = "bg-yellow";
+    if (atmIv >= 10 && atmIv <= 14) { ivCat = "Calm / Range"; ivScore = "bg-green"; }
+    else if (atmIv > 14 && atmIv <= 18) { ivCat = "Neutral"; ivScore = "bg-yellow"; }
+    else if (atmIv > 18) { ivCat = "Trending / Risky"; ivScore = "bg-red"; }
+    updateMetricUI('iv', `${atmIv.toFixed(1)}%`, ivCat, ivScore);
+
+    // C. Delta Verification Line
+    let optionGreeks = computeGreeks(spot, shortCallStrike, dte, sc.c_iv > 0 ? sc.c_iv : vix, 'CE');
+    let deltaVal = optionGreeks.delta;
+    let deltaCat = "Neutral", deltaScore = "bg-yellow";
+    if (deltaVal >= 10 && deltaVal <= 16) { deltaCat = "Calm / Range"; deltaScore = "bg-green"; greenFlags++; }
+    else if (deltaVal > 16 && deltaVal <= 20) { deltaCat = "Neutral"; deltaScore = "bg-yellow"; yellowFlags++; }
+    else if (deltaVal > 20) { deltaCat = "Trending / Risky"; deltaScore = "bg-red"; redFlags++; }
+    updateMetricUI('delta', deltaVal.toFixed(1), deltaCat, deltaScore);
+
+    // D. Gamma Processing
+    let gammaVal = optionGreeks.gamma;
+    let gammaCat = "Neutral", gammaScore = "bg-yellow";
+    if (gammaVal < 0.0015) { gammaCat = "Calm / Range"; gammaScore = "bg-green"; greenFlags++; }
+    else if (gammaVal >= 0.0015 && gammaVal <= 0.003) { gammaCat = "Neutral"; gammaScore = "bg-yellow"; }
+    else if (gammaVal > 0.003) { gammaCat = "Trending / Risky"; gammaScore = "bg-red"; redFlags++; }
+    updateMetricUI('gamma', gammaVal.toFixed(5), gammaCat, gammaScore);
+
+    // E. Daily RSI Processing
+    let rsiCat = "Neutral", rsiScore = "bg-yellow";
+    if (rsi >= 45 && rsi <= 55) { rsiCat = "Calm / Range"; rsiScore = "bg-green"; greenFlags++; }
+    else if ((rsi >= 40 && rsi < 45) || (rsi > 55 && rsi <= 60)) { rsiCat = "Neutral"; rsiScore = "bg-yellow"; yellowFlags++; }
+    else if (rsi < 40 || rsi > 60) { rsiCat = "Trending / Risky"; rsiScore = "bg-red"; redFlags++; }
+    updateMetricUI('rsi', rsi, rsiCat, rsiScore);
+
+    // F. ATR Processing
+    let atrPct = (atr / spot) * 100;
+    let atrCat = "Neutral", atrScore = "bg-yellow";
+    if (atrPct < 1.0) { atrCat = "Calm / Range"; atrScore = "bg-green"; }
+    else if (atrPct >= 1.0 && atrPct <= 1.5) { atrCat = "Neutral"; atrScore = "bg-yellow"; }
+    else if (atrPct > 1.5) { atrCat = "Trending / Risky"; atrScore = "bg-red"; }
+    updateMetricUI('atr', `${atrPct.toFixed(2)}%`, atrCat, atrScore);
+
+    // G. DTE Processing
+    let dteCat = "Neutral", dteScore = "bg-yellow";
+    if (dte >= 4) { dteCat = "Calm / Range"; dteScore = "bg-green"; }
+    else if (dte === 2 || dte === 3) { dteCat = "Neutral"; dteScore = "bg-yellow"; }
+    else if (dte <= 1) { dteCat = "Trending / Risky"; dteScore = "bg-red"; redFlags++; }
+    updateMetricUI('dte', `${dte} Days`, dteCat, dteScore);
+
+    // Derive explicit layout POP from chosen strikes
+    let calculatedPop = Math.round(100 - (2 * deltaVal));
+    document.getElementById('calculatedPopOutput').innerText = `${calculatedPop}%`;
+
+    // Strategy Selection Regime Box
+    let finalRegime = "GREEN: Optimal Framework for Iron Condor";
+    let finalClass = "status-green";
+    if (redFlags >= 2 || dte <= 1 || rsi < 40 || rsi > 60) {
+        finalRegime = "RED: High Risk Dynamic detected. Avoid new Iron Condors.";
+        finalClass = "status-red";
+    } else if (yellowFlags >= 3 || redFlags === 1) {
+        finalRegime = "YELLOW: Trade with smaller size or deploy wider wing protection.";
+        finalClass = "status-yellow";
+    }
+    document.getElementById('regimeStatusBox').innerText = finalRegime;
+    document.getElementById('regimeStatusBox').className = `matrix-status-box ${finalClass}`;
+
+    // --- RENDER IRON CONDOR LEGS ---
+    const hp = lookupStrike(shortPutStrike - hedgeDist);
+    const hc = lookupStrike(shortCallStrike + hedgeDist);
+
+    document.getElementById('ic_sp_s').innerText = sp.strike;
+    document.getElementById('ic_sc_s').innerText = sc.strike;
+    document.getElementById('ic_hp_s').innerText = hp.strike;
+    document.getElementById('ic_hc_s').innerText = hc.strike;
+
+    document.getElementById('ic_sp_l').innerText = `₹${sp.p_ltp.toFixed(2)}`;
+    document.getElementById('ic_sc_l').innerText = `₹${sc.c_ltp.toFixed(2)}`;
+    document.getElementById('ic_hp_l').innerText = `₹${hp.p_ltp.toFixed(2)}`;
+    document.getElementById('ic_hc_l').innerText = `₹${hc.c_ltp.toFixed(2)}`;
+
+    const icNetCredit = (sp.p_ltp + sc.c_ltp) - (hp.p_ltp + hc.c_ltp);
+    document.getElementById('ic_net').innerText = `₹${icNetCredit.toFixed(2)}`;
+    document.getElementById('ic_profit').innerText = `₹${(icNetCredit * lotSize).toLocaleString('en-IN')}`;
+    document.getElementById('ic_lb').innerText = (sp.strike - icNetCredit).toFixed(2);
+    document.getElementById('ic_ub').innerText = (sc.strike + icNetCredit).toFixed(2);
+
+    // --- CONDITIONAL DIRECTIONAL BLOCK EXECUTION ---
+    const msgBlock = document.getElementById('dirThreshMessage');
+    const tableBlock = document.getElementById('directionalTable');
+    const gridBlock = document.getElementById('directionalMetricsGrid');
+
+    if (calculatedPop >= 80) {
+        msgBlock.style.display = 'none';
+        tableBlock.style.display = 'table';
+        gridBlock.style.display = 'grid';
+
+        let dirType = rsi >= 50 ? "PE" : "CE";
+        // Directional short legs are chosen by targeting the delta corresponding to 80% POP
+        let directionalShort = findStrikeByTargetDelta(spot, dte, vix, 10, dirType); 
+        let directionalHedge = directionalShort + (dirType === 'PE' ? -hedgeDist : hedgeDist);
+
+        let dShortLeg = lookupStrike(directionalShort);
+        let dHedgeLeg = lookupStrike(directionalHedge);
+
+        document.getElementById('directionalTitle').innerText = dirType === 'PE' ? "Directional Bull Put Spread" : "Directional Bear Call Spread";
+        document.getElementById('dir_type_1').innerText = dirType;
+        document.getElementById('dir_type_2').innerText = dirType;
+        
+        document.getElementById('bps_s_s').innerText = dShortLeg.strike;
+        document.getElementById('bps_h_s').innerText = dHedgeLeg.strike;
+
+        let sLtp = dirType === 'PE' ? dShortLeg.p_ltp : dShortLeg.c_ltp;
+        let hLtp = dirType === 'PE' ? dHedgeLeg.p_ltp : dHedgeLeg.c_ltp;
+
+        document.getElementById('bps_s_l').innerText = `₹${sLtp.toFixed(2)}`;
+        document.getElementById('bps_h_l').innerText = `₹${hLtp.toFixed(2)}`;
+
+        const dirNetCredit = sLtp - hLtp;
+        const spreadWidth = Math.abs(dShortLeg.strike - dHedgeLeg.strike);
+        const dirRisk = spreadWidth - dirNetCredit;
+
+        document.getElementById('bps_net').innerText = `₹${dirNetCredit.toFixed(2)}`;
+        document.getElementById('bps_profit').innerText = `₹${(dirNetCredit * lotSize).toLocaleString('en-IN')}`;
+        document.getElementById('bps_risk').innerText = `₹${(dirRisk * lotSize).toLocaleString('en-IN')}`;
+        document.getElementById('bps_lb').innerText = dirType === 'PE' ? (dShortLeg.strike - dirNetCredit).toFixed(2) : (dShortLeg.strike + dirNetCredit).toFixed(2);
+    } else {
+        tableBlock.style.display = 'none';
+        gridBlock.style.display = 'none';
+        msgBlock.innerText = `🔒 Directional Spread Blocked: Layout POP is ${calculatedPop}%, falling below your required 80% criteria. Select 80% POP or higher above.`;
+        msgBlock.style.display = 'block';
+        document.getElementById('directionalTitle').innerText = "Hedged Directional Spread (Locked)";
+    }
+
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('rowCountOutput').innerText = globalOptionChain.length;
+}
+</script>
+</body>
+</html>
